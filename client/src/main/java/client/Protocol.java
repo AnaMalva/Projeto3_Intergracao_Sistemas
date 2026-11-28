@@ -22,14 +22,23 @@ public final class Protocol {
     public static final String PROP_NOTIFICATION_TYPE = "type";
 
     // Operations sent by the client node
-    public static final String OP_LIST_TITLES = "LIST_TITLES";         // no body
+    public static final String OP_LIST_TITLES = "LIST_TITLES";         // no body (also used by the admin)
     public static final String OP_ADD_PUBLICATION = "ADD_PUBLICATION"; // title, authors, year
     public static final String OP_MARK_FAVORITE = "MARK_FAVORITE";     // title (extra points)
+
+    // Operations sent by the admin node
+    public static final String OP_LIST_PENDING = "LIST_PENDING";               // no body
+    public static final String OP_APPROVE_PUBLICATION = "APPROVE_PUBLICATION"; // pendingId
+    public static final String OP_REJECT_PUBLICATION = "REJECT_PUBLICATION";   // pendingId
+    public static final String OP_REMOVE_PUBLICATION = "REMOVE_PUBLICATION";   // title
+    public static final String OP_TOP_FAVORITES = "TOP_FAVORITES";             // n (extra points)
 
     // Map body fields
     public static final String FIELD_TITLE = "title";
     public static final String FIELD_AUTHORS = "authors";
     public static final String FIELD_YEAR = "year";
+    public static final String FIELD_PENDING_ID = "pendingId";
+    public static final String FIELD_N = "n";
 
     // Reply status values
     public static final String STATUS_OK = "OK";
