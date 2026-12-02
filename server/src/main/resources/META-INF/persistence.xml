@@ -10,5 +10,7 @@
         <properties>
             <property name="hibernate.hbm2ddl.auto" value="update"/>
         </properties>
+        <class>data.Publication</class>
+        <class>server.PendingPublication</class>
     </persistence-unit>
 </persistence>
