@@ -1,5 +1,6 @@
 package admin;
 
+import java.nio.charset.Charset;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Scanner;
@@ -276,8 +277,19 @@ public class AdminClient {
 
     // ------------------------------------------------------------------- main
 
+    /**
+     * Charset of the terminal where the program is running, so that accents typed by
+     * the user (for example "Educação") are read correctly on Windows.
+     */
+    private static Charset inputCharset() {
+        if (System.console() != null) {
+            return System.console().charset();
+        }
+        return Charset.defaultCharset();
+    }
+
     public static void main(String[] args) throws NamingException {
-        Scanner in = new Scanner(System.in);
+        Scanner in = new Scanner(System.in, inputCharset());
         String user = System.getProperty("jms.user", DEFAULT_USER);
         String password = System.getProperty("jms.password", DEFAULT_PASSWORD);
 

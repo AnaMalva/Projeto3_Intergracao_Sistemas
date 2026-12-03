@@ -1,5 +1,6 @@
 package client;
 
+import java.nio.charset.Charset;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Scanner;
@@ -217,8 +218,19 @@ public class ResearcherClient {
 
     // ------------------------------------------------------------------- main
 
+    /**
+     * Charset of the terminal where the program is running, so that accents typed by
+     * the user (for example "Educação") are read correctly on Windows.
+     */
+    private static Charset inputCharset() {
+        if (System.console() != null) {
+            return System.console().charset();
+        }
+        return Charset.defaultCharset();
+    }
+
     public static void main(String[] args) throws NamingException {
-        Scanner in = new Scanner(System.in);
+        Scanner in = new Scanner(System.in, inputCharset());
 
         String name;
         if (args.length > 0 && !args[0].isBlank()) {
