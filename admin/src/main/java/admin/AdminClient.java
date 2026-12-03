@@ -64,6 +64,24 @@ public class AdminClient {
 
     // ------------------------------------------------------------- operations
 
+        private void topFavorites() {
+        String text = ask("How many titles (N): ");
+        int n;
+        try {
+            n = Integer.parseInt(text);
+        } catch (NumberFormatException e) {
+            System.out.println("Invalid number.");
+            return;
+        }
+        if (n <= 0) {
+            System.out.println("N must be greater than 0.");
+            return;
+        }
+        Map<String, Object> fields = new LinkedHashMap<>();
+        fields.put(Protocol.FIELD_N, n);
+        sendRequest(Protocol.OP_TOP_FAVORITES, fields);
+    }
+
     private void listTitles() {
         sendRequest(Protocol.OP_LIST_TITLES, new LinkedHashMap<>());
     }
@@ -177,6 +195,7 @@ public class AdminClient {
             System.out.println("3 - Approve a pending publication");
             System.out.println("4 - Reject a pending publication");
             System.out.println("5 - Remove a publication");
+            System.out.println("6 - Show the N most favorited publications");
             System.out.println("0 - Exit");
             String option = ask("> ");
             switch (option) {
@@ -185,6 +204,7 @@ public class AdminClient {
                 case "3" -> approve();
                 case "4" -> reject();
                 case "5" -> removePublication();
+                case "6" -> topFavorites();
                 case "0" -> {
                     return;
                 }
