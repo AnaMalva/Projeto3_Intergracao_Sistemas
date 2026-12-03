@@ -42,7 +42,7 @@ public class AdminClient {
     public AdminClient(Scanner in) throws NamingException {
         this.in = in;
         this.connectionFactory = InitialContext.doLookup(Protocol.CONNECTION_FACTORY);
-        this.serverQueue = InitialContext.doLookup(Protocol.SERVER_QUEUE);
+        this.serverQueue = InitialContext.doLookup(Protocol.ADMIN_QUEUE);
     }
 
     // ------------------------------------------------------------------ setup

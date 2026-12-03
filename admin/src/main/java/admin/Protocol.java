@@ -11,7 +11,7 @@ public final class Protocol {
 
     // JNDI names (as seen by a remote client; server side uses java:jboss/exported/...)
     public static final String CONNECTION_FACTORY = "jms/RemoteConnectionFactory";
-    public static final String SERVER_QUEUE = "jms/queue/serverQueue";
+    public static final String ADMIN_QUEUE = "jms/queue/adminQueue";
     public static final String NOTIFICATION_TOPIC = "jms/topic/notificationTopic";
 
     // Message properties
