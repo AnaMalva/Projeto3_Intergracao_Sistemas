@@ -6,6 +6,8 @@
     <persistence-unit name="project3PU" transaction-type="JTA">
         <jta-data-source>java:/postgresDS</jta-data-source>
         <class>data.Publication</class>
+        <class>data.PendingPublication</class>
+        <class>data.Favorite</class>
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
         <properties>
             <property name="hibernate.hbm2ddl.auto" value="update"/>
