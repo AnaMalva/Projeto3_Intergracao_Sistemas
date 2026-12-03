@@ -23,6 +23,11 @@
             <version>10.0.0</version>
             <scope>provided</scope>
         </dependency>
+        <dependency>
+            <groupId>project3</groupId>
+            <artifactId>protocol</artifactId>
+            <version>1</version>
+        </dependency>
     </dependencies>
 
     <build>
@@ -40,6 +45,26 @@
                 <configuration>
                     <ejbVersion>4.0</ejbVersion>
                 </configuration>
+            </plugin>
+            <!-- Puts the Protocol classes inside server.jar, because WildFly needs them at runtime -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.11.0</version>
+                <executions>
+                    <execution>
+                        <id>include-protocol</id>
+                        <phase>prepare-package</phase>
+                        <goals>
+                            <goal>unpack-dependencies</goal>
+                        </goals>
+                        <configuration>
+                            <includeArtifactIds>protocol</includeArtifactIds>
+                            <outputDirectory>${project.build.outputDirectory}</outputDirectory>
+                            <excludes>META-INF/**</excludes>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>

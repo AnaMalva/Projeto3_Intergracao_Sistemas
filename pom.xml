@@ -10,6 +10,7 @@
     <packaging>pom</packaging>
 
     <modules>
+        <module>protocol</module>
         <module>client</module>
         <module>server</module>
         <module>admin</module>

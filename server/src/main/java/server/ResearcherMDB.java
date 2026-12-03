@@ -6,6 +6,7 @@ import jakarta.ejb.ActivationConfigProperty;
 import jakarta.ejb.MessageDriven;
 import jakarta.jms.JMSException;
 import jakarta.jms.Message;
+import protocol.Protocol;
 
 /**
  * Requests from the researchers (client node), received on the serverQueue.

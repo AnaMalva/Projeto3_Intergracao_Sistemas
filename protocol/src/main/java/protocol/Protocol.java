@@ -1,8 +1,9 @@
-package admin;
+package protocol;
 
 /**
  * Messaging contract shared by the client, admin and server nodes.
- * Copy this class (same constants) into the admin and server projects.
+ * It lives only here (protocol module); the other three modules depend on it,
+ * so they always use exactly the same names.
  */
 public final class Protocol {
 
@@ -11,7 +12,8 @@ public final class Protocol {
 
     // JNDI names (as seen by a remote client; server side uses java:jboss/exported/...)
     public static final String CONNECTION_FACTORY = "jms/RemoteConnectionFactory";
-    public static final String ADMIN_QUEUE = "jms/queue/adminQueue";
+    public static final String SERVER_QUEUE = "jms/queue/serverQueue";   // researchers (client node)
+    public static final String ADMIN_QUEUE = "jms/queue/adminQueue";     // administrator only (protected in WildFly)
     public static final String NOTIFICATION_TOPIC = "jms/topic/notificationTopic";
 
     // Message properties
@@ -26,7 +28,7 @@ public final class Protocol {
     public static final String OP_ADD_PUBLICATION = "ADD_PUBLICATION"; // title, authors, year
     public static final String OP_MARK_FAVORITE = "MARK_FAVORITE";     // title (extra points)
 
-    // Operations sent by the admin node
+    // Operations sent by the admin node (to the ADMIN_QUEUE)
     public static final String OP_LIST_PENDING = "LIST_PENDING";               // no body
     public static final String OP_APPROVE_PUBLICATION = "APPROVE_PUBLICATION"; // pendingId
     public static final String OP_REJECT_PUBLICATION = "REJECT_PUBLICATION";   // pendingId

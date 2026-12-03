@@ -19,6 +19,7 @@ import jakarta.jms.MapMessage;
 import jakarta.jms.Message;
 import jakarta.jms.TemporaryQueue;
 import jakarta.jms.TextMessage;
+import protocol.Protocol;
 
 /**
  * Admin node (administrator application).

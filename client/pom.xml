@@ -22,6 +22,11 @@
             <version>38.0.0.Final</version>
             <type>pom</type>
         </dependency>
+        <dependency>
+            <groupId>project3</groupId>
+            <artifactId>protocol</artifactId>
+            <version>1</version>
+        </dependency>
     </dependencies>
 
     <build>

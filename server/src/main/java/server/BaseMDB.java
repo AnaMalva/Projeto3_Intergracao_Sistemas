@@ -13,6 +13,7 @@ import jakarta.jms.Message;
 import jakarta.jms.MessageListener;
 import jakarta.jms.TextMessage;
 import jakarta.jms.Topic;
+import protocol.Protocol;
 
 /**
  * Code shared by the two message-driven beans of the server node:

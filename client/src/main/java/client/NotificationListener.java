@@ -4,6 +4,7 @@ import jakarta.jms.JMSException;
 import jakarta.jms.Message;
 import jakarta.jms.MessageListener;
 import jakarta.jms.TextMessage;
+import protocol.Protocol;
 
 /**
  * Receives notifications from the notification topic asynchronously

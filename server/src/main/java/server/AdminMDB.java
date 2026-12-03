@@ -7,6 +7,7 @@ import jakarta.ejb.ActivationConfigProperty;
 import jakarta.ejb.MessageDriven;
 import jakarta.jms.JMSException;
 import jakarta.jms.Message;
+import protocol.Protocol;
 
 /**
  * Requests from the administrator (admin node), received on the adminQueue.

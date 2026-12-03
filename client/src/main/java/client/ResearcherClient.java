@@ -20,6 +20,7 @@ import jakarta.jms.Message;
 import jakarta.jms.TemporaryQueue;
 import jakarta.jms.TextMessage;
 import jakarta.jms.Topic;
+import protocol.Protocol;
 
 /**
  * Client node (researcher application).
