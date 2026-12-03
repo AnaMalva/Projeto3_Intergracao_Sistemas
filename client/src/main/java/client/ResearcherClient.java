@@ -19,6 +19,7 @@ import jakarta.jms.JMSRuntimeException;
 import jakarta.jms.JMSSecurityRuntimeException;
 import jakarta.jms.MapMessage;
 import jakarta.jms.Message;
+import jakarta.jms.MessageListener;
 import jakarta.jms.TemporaryQueue;
 import jakarta.jms.TextMessage;
 import jakarta.jms.Topic;
@@ -51,6 +52,15 @@ public class ResearcherClient {
     private TemporaryQueue replyQueue;
     private JMSConsumer replyConsumer;
 
+    // Context (on the same connection as requestContext) where replies are received
+    // asynchronously, so that every reply is printed the moment it arrives, even a late one
+    private JMSContext replyContext;
+
+    // Used by sendRequest to wait for the reply of the current request
+    private final Object replyLock = new Object();
+    private String expectedReplyId;          // JMSMessageID of the request we are waiting for
+    private boolean expectedReplyArrived;
+
     // Separate context for the asynchronous notification listener
     // (a context with a MessageListener cannot also do synchronous receives)
     private JMSContext notificationContext;
@@ -79,10 +89,22 @@ public class ResearcherClient {
         requestContext = connectionFactory.createContext(user, password);
         producer = requestContext.createProducer();
         replyQueue = requestContext.createTemporaryQueue();
-        replyConsumer = requestContext.createConsumer(replyQueue);
+        // The temporary queue belongs to the connection, so a second context created
+        // from requestContext (same connection) can consume from it with a listener
+        replyContext = requestContext.createContext(JMSContext.AUTO_ACKNOWLEDGE);
+        replyConsumer = replyContext.createConsumer(replyQueue);
+        replyConsumer.setMessageListener(new MessageListener() {
+            @Override
+            public void onMessage(Message reply) {
+                handleReply(reply);
+            }
+        });
     }
 
     private void close() {
+        if (replyContext != null) {
+            replyContext.close();
+        }
         if (requestContext != null) {
             requestContext.close();
         }
@@ -144,27 +166,54 @@ public class ResearcherClient {
             }
             request.setJMSReplyTo(replyQueue);
 
-            producer.send(serverQueue, request);
-            String requestId = request.getJMSMessageID();
-            System.out.println("[SENT] " + operation + " (id=" + requestId + ")");
+            synchronized (replyLock) {
+                // The lock is held while sending, so the listener cannot handle the reply
+                // before we know which id we are waiting for (wait() releases the lock).
+                producer.send(serverQueue, request);
+                String requestId = request.getJMSMessageID();
+                System.out.println("[SENT] " + operation + " (id=" + requestId + ")");
+                expectedReplyId = requestId;
+                expectedReplyArrived = false;
 
-            long deadline = System.currentTimeMillis() + REPLY_TIMEOUT_MS;
-            while (true) {
-                long remaining = deadline - System.currentTimeMillis();
-                Message reply = remaining > 0 ? replyConsumer.receive(remaining) : null;
-                if (reply == null) {
+                long deadline = System.currentTimeMillis() + REPLY_TIMEOUT_MS;
+                long remaining = REPLY_TIMEOUT_MS;
+                while (!expectedReplyArrived && remaining > 0) {
+                    replyLock.wait(remaining);
+                    remaining = deadline - System.currentTimeMillis();
+                }
+                expectedReplyId = null;
+                if (!expectedReplyArrived) {
                     System.out.println("No reply from the server after " + REPLY_TIMEOUT_MS / 1000
-                            + "s. Is the server node deployed?");
-                    return;
+                            + "s. Is the server node deployed? (if it arrives later, it is printed then)");
                 }
-                printReply(reply);
-                if (requestId != null && requestId.equals(reply.getJMSCorrelationID())) {
-                    return;
-                }
-                System.out.println("  (reply does not match the current request; ignored)");
             }
         } catch (JMSException | JMSRuntimeException e) {
             System.out.println("Error while talking to the server: " + e.getMessage());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /**
+     * Called by the listener thread for every reply: prints it immediately and,
+     * if it is the reply sendRequest is waiting for, wakes sendRequest up.
+     */
+    private void handleReply(Message reply) {
+        try {
+            printReply(reply);
+            String correlationId = reply.getJMSCorrelationID();
+            synchronized (replyLock) {
+                if (expectedReplyId != null && expectedReplyId.equals(correlationId)) {
+                    expectedReplyArrived = true;
+                    replyLock.notifyAll();
+                } else {
+                    System.out.println("  (late reply to an earlier request)");
+                    System.out.print("> ");
+                    System.out.flush();
+                }
+            }
+        } catch (JMSException e) {
+            System.out.println("[REPLY RECEIVED] could not read message: " + e.getMessage());
         }
     }
 
