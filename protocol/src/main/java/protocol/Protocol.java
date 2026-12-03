@@ -47,7 +47,9 @@ public final class Protocol {
     public static final String STATUS_ERROR = "ERROR";
 
     // Notification targets and types
-    public static final String TARGET_ALL = "ALL";
+    public static final String TARGET_ALL = "ALL";       // every researcher
+    public static final String TARGET_ADMIN = "ADMIN";   // the administrator
     public static final String NOTIF_APPROVED = "APPROVED";
     public static final String NOTIF_REJECTED = "REJECTED";
+    public static final String NOTIF_NEW_PENDING = "NEW_PENDING"; // to the admin: a new proposal arrived
 }

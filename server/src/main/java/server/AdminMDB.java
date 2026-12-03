@@ -79,7 +79,7 @@ public class AdminMDB extends BaseMDB {
         int pendingId = getIntField(request, Protocol.FIELD_PENDING_ID);
         PendingPublication approved = service.approve(pendingId);
         // Approved: every researcher is notified
-        notifyResearchers(Protocol.TARGET_ALL, Protocol.NOTIF_APPROVED,
+        publishNotification(Protocol.TARGET_ALL, Protocol.NOTIF_APPROVED,
                 "New publication approved: \"" + approved.getTitle() + "\" (proposed by "
                 + approved.getResearcher() + ").");
         return "Publication \"" + approved.getTitle() + "\" approved and added.";
@@ -89,7 +89,7 @@ public class AdminMDB extends BaseMDB {
         int pendingId = getIntField(request, Protocol.FIELD_PENDING_ID);
         PendingPublication rejected = service.reject(pendingId);
         // Rejected: only the researcher who proposed it is notified
-        notifyResearchers(rejected.getResearcher(), Protocol.NOTIF_REJECTED,
+        publishNotification(rejected.getResearcher(), Protocol.NOTIF_REJECTED,
                 "Your proposal \"" + rejected.getTitle() + "\" was rejected by the administrator.");
         return "Publication \"" + rejected.getTitle() + "\" rejected. "
                 + rejected.getResearcher() + " was notified.";

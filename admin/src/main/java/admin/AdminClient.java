@@ -18,8 +18,10 @@ import jakarta.jms.JMSRuntimeException;
 import jakarta.jms.JMSSecurityRuntimeException;
 import jakarta.jms.MapMessage;
 import jakarta.jms.Message;
+import jakarta.jms.MessageListener;
 import jakarta.jms.TemporaryQueue;
 import jakarta.jms.TextMessage;
+import jakarta.jms.Topic;
 import protocol.Protocol;
 
 /**
@@ -42,24 +44,45 @@ public class AdminClient {
 
     private final ConnectionFactory connectionFactory;
     private final Destination serverQueue;
+    private final Topic notificationTopic;
 
+    // Context used for synchronous request/reply
     private JMSContext requestContext;
     private JMSProducer producer;
     private TemporaryQueue replyQueue;
     private JMSConsumer replyConsumer;
 
+    // Separate context for the asynchronous notification listener
+    // (a context with a MessageListener cannot also do synchronous receives)
+    private JMSContext notificationContext;
+
     public AdminClient(Scanner in) throws NamingException {
         this.in = in;
         this.connectionFactory = InitialContext.doLookup(Protocol.CONNECTION_FACTORY);
         this.serverQueue = InitialContext.doLookup(Protocol.ADMIN_QUEUE);
+        this.notificationTopic = InitialContext.doLookup(Protocol.NOTIFICATION_TOPIC);
     }
 
     // ------------------------------------------------------------------ setup
 
     private void connect(String user, String password) {
-        requestContext = connectionFactory.createContext(user, password);
+        // 1) Durable subscription for the admin's notifications (new pending publications).
+        //    The broker keeps them while the admin is offline.
+        notificationContext = connectionFactory.createContext(user, password);
         // There is only one administrator: a second admin with the same client ID is refused.
-        requestContext.setClientID(ADMIN_NAME);
+        notificationContext.setClientID(ADMIN_NAME);
+        String selector = Protocol.PROP_TARGET + " = '" + Protocol.TARGET_ADMIN + "'";
+        JMSConsumer notificationConsumer = notificationContext.createDurableConsumer(
+                notificationTopic, "admin-notifications", selector, false);
+        notificationConsumer.setMessageListener(new MessageListener() {
+            @Override
+            public void onMessage(Message message) {
+                printNotification(message);
+            }
+        });
+
+        // 2) Request/reply: one temporary queue for all replies of this session
+        requestContext = connectionFactory.createContext(user, password);
         producer = requestContext.createProducer();
         replyQueue = requestContext.createTemporaryQueue();
         replyConsumer = requestContext.createConsumer(replyQueue);
@@ -68,6 +91,26 @@ public class AdminClient {
     private void close() {
         if (requestContext != null) {
             requestContext.close();
+        }
+        if (notificationContext != null) {
+            notificationContext.close(); // the durable subscription stays on the broker
+        }
+    }
+
+    /** Prints a notification as soon as it arrives (for example, a new pending publication). */
+    private void printNotification(Message message) {
+        try {
+            String type = message.getStringProperty(Protocol.PROP_NOTIFICATION_TYPE);
+            String body = (message instanceof TextMessage)
+                    ? ((TextMessage) message).getText()
+                    : message.toString();
+            System.out.println();
+            System.out.println("[NOTIFICATION RECEIVED] type=" + type);
+            System.out.println("  " + body);
+            System.out.print("> ");
+            System.out.flush();
+        } catch (JMSException e) {
+            System.out.println("[NOTIFICATION RECEIVED] could not read message: " + e.getMessage());
         }
     }
 
@@ -241,7 +284,7 @@ public class AdminClient {
         AdminClient admin = new AdminClient(in);
         try {
             admin.connect(user, password);
-            System.out.println("Connected as administrator.");
+            System.out.println("Connected as administrator. Pending notifications (if any) will appear now.");
             admin.run();
         } catch (InvalidClientIDRuntimeException e) {
             System.out.println("Another administrator is already connected.");

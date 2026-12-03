@@ -102,10 +102,11 @@ public abstract class BaseMDB implements MessageListener {
     }
 
     /**
-     * Publishes a notification on the topic. target is "ALL" or a researcher's name;
-     * the researchers' durable subscriptions filter by it, and keep it while they are offline.
+     * Publishes a notification on the topic. target is "ALL", "ADMIN" or a researcher's name;
+     * the durable subscriptions of the researchers and of the admin filter by it,
+     * and keep the notification while they are offline.
      */
-    protected void notifyResearchers(String target, String type, String text) throws JMSException {
+    protected void publishNotification(String target, String type, String text) throws JMSException {
         TextMessage notification = context.createTextMessage(text);
         notification.setStringProperty(Protocol.PROP_TARGET, target);
         notification.setStringProperty(Protocol.PROP_NOTIFICATION_TYPE, type);

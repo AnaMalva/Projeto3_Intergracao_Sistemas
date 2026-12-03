@@ -54,6 +54,10 @@ public class ResearcherMDB extends BaseMDB {
         String authors = getField(request, Protocol.FIELD_AUTHORS);
         int year = getIntField(request, Protocol.FIELD_YEAR);
         int pendingId = service.submit(researcher, title, authors, year);
+        // Tell the administrator that there is a new proposal to decide on
+        publishNotification(Protocol.TARGET_ADMIN, Protocol.NOTIF_NEW_PENDING,
+                "New pending publication #" + pendingId + ": \"" + title.trim() + "\" (" + year
+                + ") proposed by " + researcher + ".");
         return "Publication \"" + title.trim() + "\" submitted (pending id " + pendingId
                 + "). You will be notified when the administrator decides.";
     }
