@@ -15,6 +15,7 @@ import jakarta.jms.JMSContext;
 import jakarta.jms.JMSException;
 import jakarta.jms.JMSProducer;
 import jakarta.jms.JMSRuntimeException;
+import jakarta.jms.JMSSecurityRuntimeException;
 import jakarta.jms.MapMessage;
 import jakarta.jms.Message;
 import jakarta.jms.TemporaryQueue;
@@ -25,10 +26,16 @@ import protocol.Protocol;
 /**
  * Client node (researcher application).
  * Usage: java -jar target/client.jar [researcherName]
+ * By default it logs in to WildFly as the application user "researcher"
+ * (see README); another user can be given with -Djms.user=... -Djms.password=...
  */
 public class ResearcherClient {
 
     private static final long REPLY_TIMEOUT_MS = 10_000;
+
+    // WildFly application user used by default (create it with add-user.bat, see README)
+    private static final String DEFAULT_USER = "researcher";
+    private static final String DEFAULT_PASSWORD = "Researcher#2026";
 
     private final String researcher;
     private final Scanner in;
@@ -225,8 +232,8 @@ public class ResearcherClient {
             return;
         }
 
-        String user = System.getProperty("jms.user", "ana");
-        String password = System.getProperty("jms.password", "My01pass");
+        String user = System.getProperty("jms.user", DEFAULT_USER);
+        String password = System.getProperty("jms.password", DEFAULT_PASSWORD);
 
         ResearcherClient client = new ResearcherClient(name, in);
         try {
@@ -235,6 +242,11 @@ public class ResearcherClient {
             client.run();
         } catch (InvalidClientIDRuntimeException e) {
             System.out.println("Researcher '" + name + "' is already connected in another window.");
+        } catch (JMSSecurityRuntimeException e) {
+            System.out.println("Login refused for the WildFly user '" + user + "'.");
+            System.out.println("Create it (in WildFly's bin folder) with:");
+            System.out.println("  add-user.bat -a -u " + DEFAULT_USER + " -p " + DEFAULT_PASSWORD + " -g guest");
+            System.out.println("or run with -Djms.user=<user> -Djms.password=<password>.");
         } catch (JMSRuntimeException e) {
             System.out.println("Could not connect to the messaging server: " + e.getMessage());
         } finally {

@@ -15,6 +15,7 @@ import jakarta.jms.JMSContext;
 import jakarta.jms.JMSException;
 import jakarta.jms.JMSProducer;
 import jakarta.jms.JMSRuntimeException;
+import jakarta.jms.JMSSecurityRuntimeException;
 import jakarta.jms.MapMessage;
 import jakarta.jms.Message;
 import jakarta.jms.TemporaryQueue;
@@ -24,11 +25,18 @@ import protocol.Protocol;
 /**
  * Admin node (administrator application).
  * Usage: java -jar target/admin.jar
+ * By default it logs in to WildFly as the application user "admin", which must be
+ * in the "admin" group: only that group can send to the adminQueue (see README).
+ * Another user can be given with -Djms.user=... -Djms.password=...
  */
 public class AdminClient {
 
     private static final long REPLY_TIMEOUT_MS = 10_000;
     private static final String ADMIN_NAME = "admin";
+
+    // WildFly application user used by default (create it with add-user.bat, see README)
+    private static final String DEFAULT_USER = "admin";
+    private static final String DEFAULT_PASSWORD = "Admin#2026";
 
     private final Scanner in;
 
@@ -166,6 +174,9 @@ public class AdminClient {
                 }
                 System.out.println("  (reply does not match the current request; ignored)");
             }
+        } catch (JMSSecurityRuntimeException e) {
+            // WildFly refused to let this user send to the adminQueue
+            System.out.println("Permission denied: this WildFly user is not in the 'admin' group.");
         } catch (JMSException | JMSRuntimeException e) {
             System.out.println("Error while talking to the server: " + e.getMessage());
         }
@@ -224,8 +235,8 @@ public class AdminClient {
 
     public static void main(String[] args) throws NamingException {
         Scanner in = new Scanner(System.in);
-        String user = System.getProperty("jms.user", "ana");
-        String password = System.getProperty("jms.password", "My01pass");
+        String user = System.getProperty("jms.user", DEFAULT_USER);
+        String password = System.getProperty("jms.password", DEFAULT_PASSWORD);
 
         AdminClient admin = new AdminClient(in);
         try {
@@ -234,6 +245,11 @@ public class AdminClient {
             admin.run();
         } catch (InvalidClientIDRuntimeException e) {
             System.out.println("Another administrator is already connected.");
+        } catch (JMSSecurityRuntimeException e) {
+            System.out.println("Login refused for the WildFly user '" + user + "'.");
+            System.out.println("Create it (in WildFly's bin folder) with:");
+            System.out.println("  add-user.bat -a -u " + DEFAULT_USER + " -p " + DEFAULT_PASSWORD + " -g guest,admin");
+            System.out.println("or run with -Djms.user=<user> -Djms.password=<password>.");
         } catch (JMSRuntimeException e) {
             System.out.println("Could not connect to the messaging server: " + e.getMessage());
         } finally {
