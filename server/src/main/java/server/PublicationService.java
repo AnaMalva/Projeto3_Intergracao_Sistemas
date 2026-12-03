@@ -1,6 +1,7 @@
 package server;
 
 import java.time.LocalDateTime;
+import java.time.Year;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,6 +25,11 @@ import jakarta.persistence.PersistenceContext;
 @TransactionAttribute(TransactionAttributeType.REQUIRES_NEW)
 public class PublicationService {
 
+    // Limits checked before saving (they match the column sizes of the tables)
+    private static final int MAX_TITLE_LENGTH = 500;
+    private static final int MAX_AUTHORS_LENGTH = 2000;
+    private static final int MIN_YEAR = 1900;
+
     @PersistenceContext(unitName = "project3PU")
     private EntityManager em;
 
@@ -44,6 +50,22 @@ public class PublicationService {
             throw new ServiceException("The title cannot be empty.");
         }
         title = title.trim();
+        if (title.length() > MAX_TITLE_LENGTH) {
+            throw new ServiceException("The title is too long (maximum " + MAX_TITLE_LENGTH + " characters).");
+        }
+        authors = (authors == null) ? "" : authors.trim();
+        if (splitAuthors(authors).isEmpty()) {
+            throw new ServiceException("There must be at least one author.");
+        }
+        if (authors.length() > MAX_AUTHORS_LENGTH) {
+            throw new ServiceException("The list of authors is too long (maximum " + MAX_AUTHORS_LENGTH
+                    + " characters).");
+        }
+        int currentYear = Year.now().getValue();
+        if (year < MIN_YEAR || year > currentYear) {
+            throw new ServiceException("The year must be between " + MIN_YEAR + " and " + currentYear
+                    + ", not " + year + ".");
+        }
         if (findPublication(title) != null) {
             throw new ServiceException("A publication with the title \"" + title + "\" already exists.");
         }
@@ -58,7 +80,7 @@ public class PublicationService {
         PendingPublication pending = new PendingPublication();
         pending.setResearcher(researcher);
         pending.setTitle(title);
-        pending.setAuthors(authors == null ? "" : authors.trim());
+        pending.setAuthors(authors);
         pending.setYear(year);
         pending.setSubmittedAt(LocalDateTime.now());
         em.persist(pending);
