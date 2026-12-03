@@ -12,5 +12,7 @@
     <modules>
         <module>client</module>
         <module>server</module>
+        <module>admin</module>
     </modules>
+
 </project>
