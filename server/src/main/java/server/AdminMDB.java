@@ -110,6 +110,12 @@ public class AdminMDB extends BaseMDB {
         if (lines.isEmpty()) {
             return "(no favorites yet)";
         }
-        return String.join("\n", lines);
+        String text = String.join("\n", lines);
+        if (lines.size() < n) {
+            // Asked for more than exist: say so, and show the ones there are
+            text = "Only " + lines.size() + " publication(s) have been marked as favorite"
+                    + " (you asked for " + n + "):\n" + text;
+        }
+        return text;
     }
 }
