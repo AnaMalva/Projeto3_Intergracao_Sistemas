@@ -52,4 +52,5 @@ public final class Protocol {
     public static final String NOTIF_APPROVED = "APPROVED";
     public static final String NOTIF_REJECTED = "REJECTED";
     public static final String NOTIF_NEW_PENDING = "NEW_PENDING"; // to the admin: a new proposal arrived
+    public static final String NOTIF_REMOVED = "REMOVED";         // to all researchers: a publication was removed
 }

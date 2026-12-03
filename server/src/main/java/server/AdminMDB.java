@@ -98,6 +98,9 @@ public class AdminMDB extends BaseMDB {
     private String remove(Message request) throws JMSException, ServiceException {
         String title = getField(request, Protocol.FIELD_TITLE);
         String removedTitle = service.remove(title);
+        // Removed: every researcher is notified (it may have been one of their favorites)
+        publishNotification(Protocol.TARGET_ALL, Protocol.NOTIF_REMOVED,
+                "Publication \"" + removedTitle + "\" was removed by the administrator.");
         return "Publication \"" + removedTitle + "\" removed.";
     }
 
