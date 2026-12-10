@@ -205,7 +205,12 @@ Todo o acesso à base de dados é feito no servidor, pelo `@Stateless Publicatio
 5. **MDB para as mensagens, `@Stateless` para a base de dados.** Cada operação do `PublicationService` corre
    numa transação própria (`REQUIRES_NEW`). Se falhar, só as alterações dela são desfeitas e o MDB consegue
    na mesma enviar a resposta `ERROR` com a explicação, em vez de a mensagem ser reprocessada.
-6. **Notificações enviadas na transação do MDB:** só são entregues se o processamento correr bem.
+6. **Notificações só depois de a base de dados ser atualizada.** O `PublicationService` faz commit
+   (`REQUIRES_NEW`) e só depois o MDB publica a notificação. Se a gravação falhar, ninguém é notificado.
+   Se, pelo contrário, a publicação da notificação falhar depois do commit, a alteração fica feita e
+   a falha é só impressa (`[NOTIFICATION FAILED]`), em vez de o pedido ser reprocessado vezes sem conta.
+   Num sistema real as duas coisas ficariam numa só transação (XA) ou usar-se-ia o padrão *outbox*
+   (guardar a notificação na base de dados na mesma transação e publicá-la depois).
 7. **Validação no servidor:** título (máx. 500 caracteres), pelo menos um autor, ano entre 1900 e o ano atual,
    títulos repetidos (comparação sem distinguir maiúsculas), ids inexistentes e campos em falta dão uma
    resposta `ERROR` com uma mensagem clara.
@@ -215,6 +220,10 @@ Todo o acesso à base de dados é feito no servidor, pelo `@Stateless Publicatio
    `[NO REPLY]` em vez de falhar, o que faria a mesma mensagem ser processada vezes sem conta.
 10. **Um único `Protocol`** (módulo `protocol`) partilhado pelos três nós, para que usem sempre os mesmos nomes.
 11. **Leitura do teclado com o charset da consola**, para que títulos com acentos cheguem corretos ao servidor.
+12. **Uma só forma do nome do investigador.** O nome é normalizado (sem espaços a mais e em minúsculas)
+  no cliente e no servidor, e essa forma é usada no seletor, no `clientID`, na base de dados e no `target`
+  das notificações. Assim `Ana` e `ana` são o mesmo investigador, e as notificações guardadas não se perdem
+  por o nome ter sido escrito de outra maneira. `ALL` e `ADMIN` são recusados como nomes.
 
 ### 7.4 "Identify which points should be built differently in a real system"
 
@@ -226,7 +235,6 @@ Todo o acesso à base de dados é feito no servidor, pelo `@Stateless Publicatio
   Num sistema real as credenciais viriam de configuração segura e a ligação seria cifrada.
 - Qualquer utilizador do grupo `guest` pode subscrever o tópico com o seletor que quiser e ler as notificações
   de outros. Num sistema real haveria um destino por utilizador, ou permissões por destino.
-- Os valores especiais de `target` (`ALL`, `ADMIN`) podem coincidir com o nome de um investigador.
 
 **Dados**
 - As publicações são removidas pelo título e as favoritas são guardadas pelo nome do investigador. Num sistema
@@ -247,6 +255,10 @@ Todo o acesso à base de dados é feito no servidor, pelo `@Stateless Publicatio
   código. Num sistema real seriam configuráveis.
 - Não há tratamento de mensagens que falham repetidamente, além do que o WildFly faz por omissão (a `DLQ`).
 - Há um só servidor WildFly e um só broker: não há alta disponibilidade.
+- Um investigador só recebe notificações depois de ter ligado pelo menos uma vez, porque é na primeira
+  ligação que a sua subscrição durável é criada. Uma aprovação publicada antes disso nunca lhe chega.
+  Num sistema real a subscrição (ou uma caixa de notificações na base de dados) seria criada quando o
+  investigador fosse registado.
 
 **Interface**
 - O cliente e o admin são aplicações de terminal. Num sistema real teriam uma interface web ou gráfica.

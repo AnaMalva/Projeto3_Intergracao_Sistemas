@@ -40,6 +40,7 @@ public class ResearcherClient {
     private static final String DEFAULT_PASSWORD = "Researcher#2026";
 
     private final String researcher;
+    private final String displayName; // the name as typed, only for the screen
     private final Scanner in;
 
     private final ConnectionFactory connectionFactory;
@@ -65,8 +66,9 @@ public class ResearcherClient {
     // (a context with a MessageListener cannot also do synchronous receives)
     private JMSContext notificationContext;
 
-    public ResearcherClient(String researcher, Scanner in) throws NamingException {
+    public ResearcherClient(String researcher, String displayName, Scanner in) throws NamingException {
         this.researcher = researcher;
+        this.displayName = displayName;
         this.in = in;
         this.connectionFactory = InitialContext.doLookup(Protocol.CONNECTION_FACTORY);
         this.serverQueue = InitialContext.doLookup(Protocol.SERVER_QUEUE);
@@ -236,7 +238,7 @@ public class ResearcherClient {
     private void run() {
         while (true) {
             System.out.println();
-            System.out.println("=== Researcher: " + researcher + " ===");
+            System.out.println("=== Researcher: " + displayName + " ===");
             System.out.println("1 - List all publication titles");
             System.out.println("2 - Add a new publication (requires admin approval)");
             System.out.println("3 - Mark a publication as favorite");
@@ -293,10 +295,17 @@ public class ResearcherClient {
             return;
         }
 
+        // One form of the name everywhere (selector, client ID, server, database)
+        String researcherId = Protocol.normalizeName(name);
+        if (Protocol.isReservedName(researcherId)) {
+            System.out.println("'" + name + "' is a reserved name. Please choose another one.");
+            return;
+        }
+
         String user = System.getProperty("jms.user", DEFAULT_USER);
         String password = System.getProperty("jms.password", DEFAULT_PASSWORD);
 
-        ResearcherClient client = new ResearcherClient(name, in);
+        ResearcherClient client = new ResearcherClient(researcherId, name, in);
         try {
             client.connect(user, password);
             System.out.println("Connected as " + name + ". Pending notifications (if any) will appear now.");

@@ -27,8 +27,16 @@ public class ResearcherMDB extends BaseMDB {
     }
 
     @Override
-    protected String handle(String operation, String researcher, Message request)
+    protected String handle(String operation, String sender, Message request)
             throws JMSException, ServiceException {
+        // Same form of the name as the client uses in its selector and client ID
+        String researcher = Protocol.normalizeName(sender);
+        if (researcher.isEmpty()) {
+            throw new ServiceException("The request does not say who the researcher is.");
+        }
+        if (Protocol.isReservedName(researcher)) {
+            throw new ServiceException("'" + sender + "' is a reserved name and cannot be used by a researcher.");
+        }
         switch (operation) {
             case Protocol.OP_LIST_TITLES:
                 return listTitles();

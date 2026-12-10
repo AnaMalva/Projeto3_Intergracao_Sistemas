@@ -1,5 +1,7 @@
 package protocol;
 
+import java.util.Locale;
+
 /**
  * Messaging contract shared by the client, admin and server nodes.
  * It lives only here (protocol module); the other three modules depend on it,
@@ -53,4 +55,22 @@ public final class Protocol {
     public static final String NOTIF_REJECTED = "REJECTED";
     public static final String NOTIF_NEW_PENDING = "NEW_PENDING"; // to the admin: a new proposal arrived
     public static final String NOTIF_REMOVED = "REMOVED";         // to all researchers: a publication was removed
+    
+    /**
+     * The form of a researcher's name used everywhere (selector, client ID,
+     * "researcher" property, database): "  Ana   Malva " -> "ana malva".
+     * So "Ana" and "ana" are the same researcher.
+     */
+    public static String normalizeName(String name) {
+        if (name == null) {
+            return "";
+        }
+        return name.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+    }
+
+    /** "ALL" and "ADMIN" are notification targets, so they cannot be researcher names. */
+    public static boolean isReservedName(String name) {
+        String normalized = normalizeName(name);
+        return normalized.equalsIgnoreCase(TARGET_ALL) || normalized.equalsIgnoreCase(TARGET_ADMIN);
+    }
 }

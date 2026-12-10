@@ -14,6 +14,7 @@ import jakarta.jms.MessageListener;
 import jakarta.jms.TextMessage;
 import jakarta.jms.Topic;
 import protocol.Protocol;
+import jakarta.jms.JMSRuntimeException;
 
 /**
  * Code shared by the two message-driven beans of the server node:
@@ -105,13 +106,23 @@ public abstract class BaseMDB implements MessageListener {
      * Publishes a notification on the topic. target is "ALL", "ADMIN" or a researcher's name;
      * the durable subscriptions of the researchers and of the admin filter by it,
      * and keep the notification while they are offline.
+     *
+     * The database change was already committed by PublicationService (REQUIRES_NEW).
+     * If a sending error left onMessage, the request would be delivered again and fail
+     * every time ("no pending publication with id N"), so the error is only printed
+     * and the OK reply still goes out.
      */
     protected void publishNotification(String target, String type, String text) throws JMSException {
         TextMessage notification = context.createTextMessage(text);
         notification.setStringProperty(Protocol.PROP_TARGET, target);
         notification.setStringProperty(Protocol.PROP_NOTIFICATION_TYPE, type);
-        context.createProducer().send(notificationTopic, notification);
-        System.out.println("[NOTIFICATION SENT] type=" + type + " target=" + target);
+        try {
+            context.createProducer().send(notificationTopic, notification);
+            System.out.println("[NOTIFICATION SENT] type=" + type + " target=" + target);
+        } catch (JMSRuntimeException e) {
+            System.out.println("[NOTIFICATION FAILED] type=" + type + " target=" + target
+                    + ": " + e.getMessage());
+        }
     }
 
     // ---------------------------------------------------------------- reading
