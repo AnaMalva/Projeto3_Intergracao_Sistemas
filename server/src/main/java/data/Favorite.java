@@ -12,10 +12,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
-/**
- * "Researcher X marked publication Y as favorite" (extra points).
- * The same researcher can only mark the same publication once.
- */
+
 @Entity
 @Table(name = "favorite", schema = "publications_db",
        uniqueConstraints = @UniqueConstraint(columnNames = {"researcher", "publication_id"}))

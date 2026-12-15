@@ -10,10 +10,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/**
- * A publication proposed by a researcher that is waiting for the
- * administrator's decision (approve or reject).
- */
+
 @Entity
 @Table(name = "pending_publication", schema = "publications_db")
 public class PendingPublication implements Serializable {
@@ -26,13 +23,11 @@ public class PendingPublication implements Serializable {
     @Column(nullable = false, length = 500)
     private String title;
 
-    // Authors exactly as the researcher typed them (comma separated)
     @Column(length = 2000)
     private String authors;
 
     private int year;
 
-    // Name of the researcher who proposed it (used to notify a rejection)
     @Column(nullable = false)
     private String researcher;
 

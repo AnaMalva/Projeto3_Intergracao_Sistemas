@@ -9,11 +9,7 @@ import jakarta.jms.JMSException;
 import jakarta.jms.Message;
 import protocol.Protocol;
 
-/**
- * Requests from the administrator (admin node), received on the adminQueue.
- * WildFly only lets users in the "admin" group send to this queue, so every
- * message that arrives here really comes from the administrator.
- */
+
 @MessageDriven(activationConfig = {
     @ActivationConfigProperty(propertyName = "destinationLookup",
             propertyValue = "java:jboss/exported/jms/queue/adminQueue"),
@@ -78,7 +74,7 @@ public class AdminMDB extends BaseMDB {
     private String approve(Message request) throws JMSException, ServiceException {
         int pendingId = getIntField(request, Protocol.FIELD_PENDING_ID);
         PendingPublication approved = service.approve(pendingId);
-        // Approved: every researcher is notified
+
         publishNotification(Protocol.TARGET_ALL, Protocol.NOTIF_APPROVED,
                 "New publication approved: \"" + approved.getTitle() + "\" (proposed by "
                 + approved.getResearcher() + ").");
@@ -88,7 +84,7 @@ public class AdminMDB extends BaseMDB {
     private String reject(Message request) throws JMSException, ServiceException {
         int pendingId = getIntField(request, Protocol.FIELD_PENDING_ID);
         PendingPublication rejected = service.reject(pendingId);
-        // Rejected: only the researcher who proposed it is notified
+
         publishNotification(rejected.getResearcher(), Protocol.NOTIF_REJECTED,
                 "Your proposal \"" + rejected.getTitle() + "\" was rejected by the administrator.");
         return "Publication \"" + rejected.getTitle() + "\" rejected. "
@@ -98,7 +94,7 @@ public class AdminMDB extends BaseMDB {
     private String remove(Message request) throws JMSException, ServiceException {
         String title = getField(request, Protocol.FIELD_TITLE);
         String removedTitle = service.remove(title);
-        // Removed: every researcher is notified (it may have been one of their favorites)
+
         publishNotification(Protocol.TARGET_ALL, Protocol.NOTIF_REMOVED,
                 "Publication \"" + removedTitle + "\" was removed by the administrator.");
         return "Publication \"" + removedTitle + "\" removed.";
@@ -112,7 +108,7 @@ public class AdminMDB extends BaseMDB {
         }
         String text = String.join("\n", lines);
         if (lines.size() < n) {
-            // Asked for more than exist: say so, and show the ones there are
+ 
             text = "Only " + lines.size() + " publication(s) have been marked as favorite"
                     + " (you asked for " + n + "):\n" + text;
         }

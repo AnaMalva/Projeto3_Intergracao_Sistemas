@@ -25,45 +25,26 @@ import jakarta.jms.TextMessage;
 import jakarta.jms.Topic;
 import protocol.Protocol;
 
-/**
- * Client node (researcher application).
- * Usage: java -jar target/client.jar [researcherName]
- * By default it logs in to WildFly as the application user "researcher"
- * (see README); another user can be given with -Djms.user=... -Djms.password=...
- */
 public class ResearcherClient {
 
-    private static final long REPLY_TIMEOUT_MS = 10_000;
-
-    // WildFly application user used by default (create it with add-user.bat, see README)
-    private static final String DEFAULT_USER = "researcher";
-    private static final String DEFAULT_PASSWORD = "Researcher#2026";
-
     private final String researcher;
-    private final String displayName; // the name as typed, only for the screen
+    private final String displayName;
     private final Scanner in;
 
     private final ConnectionFactory connectionFactory;
     private final Destination serverQueue;
     private final Topic notificationTopic;
-
-    // Context used for synchronous request/reply
+    
     private JMSContext requestContext;
     private JMSProducer producer;
     private TemporaryQueue replyQueue;
-    private JMSConsumer replyConsumer;
 
-    // Context (on the same connection as requestContext) where replies are received
-    // asynchronously, so that every reply is printed the moment it arrives, even a late one
     private JMSContext replyContext;
 
-    // Used by sendRequest to wait for the reply of the current request
     private final Object replyLock = new Object();
-    private String expectedReplyId;          // JMSMessageID of the request we are waiting for
+    private String expectedReplyId;     
     private boolean expectedReplyArrived;
 
-    // Separate context for the asynchronous notification listener
-    // (a context with a MessageListener cannot also do synchronous receives)
     private JMSContext notificationContext;
 
     public ResearcherClient(String researcher, String displayName, Scanner in) throws NamingException {
@@ -75,10 +56,8 @@ public class ResearcherClient {
         this.notificationTopic = InitialContext.doLookup(Protocol.NOTIFICATION_TOPIC);
     }
 
-    // ------------------------------------------------------------------ setup
 
     private void connect(String user, String password) {
-        // 1) Durable subscription for notifications (kept by the broker while offline)
         notificationContext = connectionFactory.createContext(user, password);
         notificationContext.setClientID("researcher-" + safeId(researcher));
         String selector = Protocol.PROP_TARGET + " = '" + Protocol.TARGET_ALL + "' OR "
@@ -87,14 +66,12 @@ public class ResearcherClient {
                 notificationTopic, "notifications-" + safeId(researcher), selector, false);
         notificationConsumer.setMessageListener(new NotificationListener());
 
-        // 2) Request/reply: one temporary queue for all replies of this session
         requestContext = connectionFactory.createContext(user, password);
         producer = requestContext.createProducer();
         replyQueue = requestContext.createTemporaryQueue();
-        // The temporary queue belongs to the connection, so a second context created
-        // from requestContext (same connection) can consume from it with a listener
+
         replyContext = requestContext.createContext(JMSContext.AUTO_ACKNOWLEDGE);
-        replyConsumer = replyContext.createConsumer(replyQueue);
+        JMSConsumer replyConsumer = replyContext.createConsumer(replyQueue);
         replyConsumer.setMessageListener(new MessageListener() {
             @Override
             public void onMessage(Message reply) {
@@ -111,11 +88,9 @@ public class ResearcherClient {
             requestContext.close();
         }
         if (notificationContext != null) {
-            notificationContext.close(); // the durable subscription stays on the broker
+            notificationContext.close();
         }
     }
-
-    // ------------------------------------------------------------- operations
 
     private void listTitles() {
         sendRequest(Protocol.OP_LIST_TITLES, new LinkedHashMap<>());
@@ -154,11 +129,8 @@ public class ResearcherClient {
         sendRequest(Protocol.OP_MARK_FAVORITE, fields);
     }
 
-    /**
-     * Sends a request to the server queue and waits for the matching reply
-     * (same JMSCorrelationID) on the temporary queue.
-     */
     private void sendRequest(String operation, Map<String, Object> fields) {
+        long replyTimeoutMs = 10_000;
         try {
             MapMessage request = requestContext.createMapMessage();
             request.setStringProperty(Protocol.PROP_OPERATION, operation);
@@ -169,23 +141,22 @@ public class ResearcherClient {
             request.setJMSReplyTo(replyQueue);
 
             synchronized (replyLock) {
-                // The lock is held while sending, so the listener cannot handle the reply
-                // before we know which id we are waiting for (wait() releases the lock).
+
                 producer.send(serverQueue, request);
                 String requestId = request.getJMSMessageID();
                 System.out.println("[SENT] " + operation + " (id=" + requestId + ")");
                 expectedReplyId = requestId;
                 expectedReplyArrived = false;
 
-                long deadline = System.currentTimeMillis() + REPLY_TIMEOUT_MS;
-                long remaining = REPLY_TIMEOUT_MS;
+                long deadline = System.currentTimeMillis() + replyTimeoutMs;
+                long remaining = replyTimeoutMs;
                 while (!expectedReplyArrived && remaining > 0) {
                     replyLock.wait(remaining);
                     remaining = deadline - System.currentTimeMillis();
                 }
                 expectedReplyId = null;
                 if (!expectedReplyArrived) {
-                    System.out.println("No reply from the server after " + REPLY_TIMEOUT_MS / 1000
+                    System.out.println("No reply from the server after " + replyTimeoutMs / 1000
                             + "s. Is the server node deployed? (if it arrives later, it is printed then)");
                 }
             }
@@ -196,10 +167,6 @@ public class ResearcherClient {
         }
     }
 
-    /**
-     * Called by the listener thread for every reply: prints it immediately and,
-     * if it is the reply sendRequest is waiting for, wakes sendRequest up.
-     */
     private void handleReply(Message reply) {
         try {
             printReply(reply);
@@ -233,7 +200,6 @@ public class ResearcherClient {
         }
     }
 
-    // ------------------------------------------------------------------- menu
 
     private void run() {
         while (true) {
@@ -262,26 +228,14 @@ public class ResearcherClient {
         return in.hasNextLine() ? in.nextLine().trim() : "0";
     }
 
-    /** Client IDs and subscription names should not contain spaces or odd characters. */
-    private static String safeId(String name) {
+    private String safeId(String name) {
         return name.trim().toLowerCase().replaceAll("[^a-z0-9_-]", "_");
     }
 
-    // ------------------------------------------------------------------- main
-
-    /**
-     * Charset of the terminal where the program is running, so that accents typed by
-     * the user (for example "Educação") are read correctly on Windows.
-     */
-    private static Charset inputCharset() {
-        if (System.console() != null) {
-            return System.console().charset();
-        }
-        return Charset.defaultCharset();
-    }
-
     public static void main(String[] args) throws NamingException {
-        Scanner in = new Scanner(System.in, inputCharset());
+
+        Charset charset = (System.console() != null) ? System.console().charset() : Charset.defaultCharset();
+        Scanner in = new Scanner(System.in, charset);
 
         String name;
         if (args.length > 0 && !args[0].isBlank()) {
@@ -295,15 +249,16 @@ public class ResearcherClient {
             return;
         }
 
-        // One form of the name everywhere (selector, client ID, server, database)
         String researcherId = Protocol.normalizeName(name);
         if (Protocol.isReservedName(researcherId)) {
             System.out.println("'" + name + "' is a reserved name. Please choose another one.");
             return;
         }
 
-        String user = System.getProperty("jms.user", DEFAULT_USER);
-        String password = System.getProperty("jms.password", DEFAULT_PASSWORD);
+        String defaultUser = "researcher";
+        String defaultPassword = "Researcher#2026";
+        String user = System.getProperty("jms.user", defaultUser);
+        String password = System.getProperty("jms.password", defaultPassword);
 
         ResearcherClient client = new ResearcherClient(researcherId, name, in);
         try {
@@ -315,7 +270,7 @@ public class ResearcherClient {
         } catch (JMSSecurityRuntimeException e) {
             System.out.println("Login refused for the WildFly user '" + user + "'.");
             System.out.println("Create it (in WildFly's bin folder) with:");
-            System.out.println("  add-user.bat -a -u " + DEFAULT_USER + " -p " + DEFAULT_PASSWORD + " -g guest");
+            System.out.println("  add-user.sh -a -u " + defaultUser + " -p '" + defaultPassword + "' -g guest");
             System.out.println("or run with -Djms.user=<user> -Djms.password=<password>.");
         } catch (JMSRuntimeException e) {
             System.out.println("Could not connect to the messaging server: " + e.getMessage());

@@ -13,7 +13,6 @@
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <!-- 21 so that the server (release 21) can also use it -->
         <maven.compiler.release>21</maven.compiler.release>
     </properties>
 

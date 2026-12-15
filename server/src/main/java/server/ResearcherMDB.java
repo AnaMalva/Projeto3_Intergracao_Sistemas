@@ -8,11 +8,6 @@ import jakarta.jms.JMSException;
 import jakarta.jms.Message;
 import protocol.Protocol;
 
-/**
- * Requests from the researchers (client node), received on the serverQueue.
- * Only the researcher operations are accepted here; the administrator's
- * operations go to the protected adminQueue (AdminMDB).
- */
 @MessageDriven(activationConfig = {
     @ActivationConfigProperty(propertyName = "destinationLookup",
             propertyValue = "java:jboss/exported/jms/queue/serverQueue"),
@@ -29,7 +24,6 @@ public class ResearcherMDB extends BaseMDB {
     @Override
     protected String handle(String operation, String sender, Message request)
             throws JMSException, ServiceException {
-        // Same form of the name as the client uses in its selector and client ID
         String researcher = Protocol.normalizeName(sender);
         if (researcher.isEmpty()) {
             throw new ServiceException("The request does not say who the researcher is.");
@@ -62,7 +56,6 @@ public class ResearcherMDB extends BaseMDB {
         String authors = getField(request, Protocol.FIELD_AUTHORS);
         int year = getIntField(request, Protocol.FIELD_YEAR);
         int pendingId = service.submit(researcher, title, authors, year);
-        // Tell the administrator that there is a new proposal to decide on
         publishNotification(Protocol.TARGET_ADMIN, Protocol.NOTIF_NEW_PENDING,
                 "New pending publication #" + pendingId + ": \"" + title.trim() + "\" (" + year
                 + ") proposed by " + researcher + ".");

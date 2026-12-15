@@ -46,7 +46,6 @@
                     <ejbVersion>4.0</ejbVersion>
                 </configuration>
             </plugin>
-            <!-- Puts the Protocol classes inside server.jar, because WildFly needs them at runtime -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-dependency-plugin</artifactId>

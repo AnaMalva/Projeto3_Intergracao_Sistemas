@@ -6,10 +6,6 @@ import jakarta.jms.MessageListener;
 import jakarta.jms.TextMessage;
 import protocol.Protocol;
 
-/**
- * Receives notifications from the notification topic asynchronously
- * and prints them immediately.
- */
 public class NotificationListener implements MessageListener {
 
     @Override
